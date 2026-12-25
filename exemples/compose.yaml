@@ -1,0 +1,274 @@
+# mon01: tot el laboratori en un sol fitxer.
+#   docker compose up -d                          Zabbix i els equips simulats
+#   docker compose --profile metriques up -d      + Grafana i Prometheus
+#   docker compose --profile nagios up -d         + Nagios   (també: checkmk, pandora)
+name: monitoratge
+
+x-comu: &comu
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging: { driver: local, options: { max-size: "10m", max-file: "3" } }
+
+x-bd: &bd
+  DB_SERVER_HOST: bd
+  POSTGRES_DB: zabbix
+  POSTGRES_USER: zabbix
+  POSTGRES_PASSWORD_FILE: /run/secrets/bd
+
+services:
+  # ── Zabbix ────────────────────────────────────────────────────────────────
+  bd:
+    <<: *comu
+    image: postgres:${POSTGRES}
+    environment:
+      POSTGRES_DB: zabbix
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD_FILE: /run/secrets/bd
+    secrets: [bd]
+    volumes: ["bd:/var/lib/postgresql"]
+    networks: [dades]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "zabbix"]
+      interval: 5s
+      retries: 20
+
+  zabbix:
+    <<: *comu
+    image: zabbix/zabbix-server-pgsql:${ZABBIX}
+    # fping necessita guanyar un permís per fer pings: aquí no hi va no-new-privileges.
+    security_opt: []
+    init: true
+    environment:
+      <<: *bd
+      ZBX_STARTPINGERS: 3
+      ZBX_CACHESIZE: 64M
+    secrets: [bd]
+    depends_on: { bd: { condition: service_healthy } }
+    networks:
+      dades:
+      armari: { ipv4_address: 172.30.60.10 }
+    ports: ["10051:10051"]
+
+  web:
+    <<: *comu
+    image: zabbix/zabbix-web-nginx-pgsql:${ZABBIX}
+    environment:
+      <<: *bd
+      ZBX_SERVER_HOST: zabbix
+      ZBX_SERVER_NAME: mon01
+      PHP_TZ: Europe/Madrid
+    secrets: [bd]
+    volumes: ["./secrets/web:/etc/ssl/nginx:ro"]
+    depends_on: { bd: { condition: service_healthy } }
+    networks: [dades, armari]
+    ports: ["8443:8443"]
+
+  # ── Els equips simulats, amb adreça fixa ──────────────────────────────────
+  sw01:
+    <<: *comu
+    build: equips/sw01
+    # NET_ADMIN només perquè el simulador pugui «desconnectar un cable».
+    cap_add: [NET_ADMIN]
+    secrets: [snmp_auth, snmp_priv]
+    networks: { armari: { ipv4_address: 172.30.60.2 } }
+
+  srv01:
+    <<: *comu
+    image: zabbix/zabbix-agent2:${ZABBIX}
+    hostname: srv01
+    environment:
+      ZBX_HOSTNAME: srv01
+      ZBX_SERVER_HOST: 172.30.60.10
+      ZBX_TLSCONNECT: psk
+      ZBX_TLSACCEPT: psk
+      ZBX_TLSPSKIDENTITY: psk-srv01
+      ZBX_TLSPSKFILE: psk
+      ZBX_USERPARAMETER_0: "copia.estat,/opt/comprovacio/check_copia.sh /srv/copies 26 50"
+      ZBX_USERPARAMETER_1: "copia.hores,/opt/comprovacio/check_copia.sh --hores /srv/copies"
+    volumes:
+      - ./secrets/agent:/run/zabbix/secrets/tls:ro
+      - ./comprovacio:/opt/comprovacio:ro
+      - ./dades/copies:/srv/copies:ro
+    networks: { armari: { ipv4_address: 172.30.60.11 } }
+
+  web01:
+    <<: *comu
+    image: nginx:${NGINX}
+    volumes:
+      - ./equips/web01/web01.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./equips/web01/index.html:/usr/share/nginx/html/index.html:ro
+      - ./secrets/web01:/etc/nginx/tls:ro
+      - ./dades/web01:/run/avaria:ro
+    networks: { armari: { ipv4_address: 172.30.60.21 } }
+
+  # Rep els avisos i els ensenya. Serveix per provar-ho tot sense cap compte de Telegram.
+  receptor:
+    <<: *comu
+    image: python:${PYTHON}
+    command: ["python3", "-u", "/receptor.py"]
+    user: "65534:65534"
+    volumes: ["./receptor/receptor.py:/receptor.py:ro"]
+    networks: { armari: { ipv4_address: 172.30.60.30 } }
+    ports: ["127.0.0.1:8088:8080"]
+
+  # ── Grafana i Prometheus ──────────────────────────────────────────────────
+  grafana:
+    <<: *comu
+    profiles: [metriques]
+    image: grafana/grafana:${GRAFANA}
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana
+      GF_PLUGINS_PREINSTALL_SYNC: alexanderzobnin-zabbix-app@${GRAFANA_ZABBIX}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_SERVER_PROTOCOL: https
+      GF_SERVER_CERT_FILE: /etc/grafana/tls/ssl.crt
+      GF_SERVER_CERT_KEY: /etc/grafana/tls/ssl.key
+    secrets: [grafana, zabbix_lectura]
+    volumes:
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./secrets/web:/etc/grafana/tls:ro
+      - ./secrets/ca.crt:/etc/grafana/ca.crt:ro
+      - grafana:/var/lib/grafana
+    networks: [dades, armari]
+    ports: ["3000:3000"]
+
+  prometheus:
+    <<: *comu
+    profiles: [metriques]
+    image: prom/prometheus:${PROMETHEUS}
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=15d"]
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+      - prometheus:/prometheus
+    networks: [armari]
+    # Prometheus no demana contrasenya: només escolta a la mateixa màquina.
+    ports: ["127.0.0.1:9090:9090"]
+
+  alertmanager:
+    <<: *comu
+    profiles: [metriques]
+    image: prom/alertmanager:${ALERTMANAGER}
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml"]
+    volumes: ["./prometheus/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro"]
+    networks: [armari]
+    ports: ["127.0.0.1:9093:9093"]
+
+  node-exporter:
+    <<: *comu
+    profiles: [metriques]
+    image: prom/node-exporter:${NODE_EXPORTER}
+    command: ["--path.rootfs=/host", "--collector.textfile.directory=/textfile"]
+    pid: host
+    volumes:
+      - /:/host:ro,rslave
+      - ./dades/textfile:/textfile:ro
+    networks: [armari]
+
+  blackbox:
+    <<: *comu
+    profiles: [metriques]
+    image: prom/blackbox-exporter:${BLACKBOX}
+    command: ["--config.file=/etc/blackbox/blackbox.yml"]
+    volumes:
+      - ./prometheus/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+      - ./secrets/ca.crt:/etc/blackbox/ca.crt:ro
+    networks: [armari]
+
+  cadvisor:
+    <<: *comu
+    profiles: [metriques]
+    image: ghcr.io/google/cadvisor:${CADVISOR}
+    command: ["--docker_only=true", "--housekeeping_interval=15s"]
+    # cAdvisor llegeix tot el sistema: és el preu de veure tots els contenidors (L8).
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /var/lib/containerd/:/var/lib/containerd:ro
+    networks: [armari]
+
+  # ── Les altres eines ──────────────────────────────────────────────────────
+  nagios:
+    <<: *comu
+    profiles: [nagios]
+    build: nagios
+    security_opt: []
+    volumes:
+      - ./nagios/lab.cfg:/etc/nagios4/conf.d/lab.cfg:ro
+      - ./comprovacio:/opt/comprovacio:ro
+      - ./dades/copies:/srv/copies:ro
+    networks: [armari]
+    ports: ["127.0.0.1:8085:80"]
+
+  checkmk:
+    <<: *comu
+    profiles: [checkmk]
+    image: checkmk/check-mk-community:${CHECKMK}
+    # L'entorn de Checkmk canvia d'usuari en engegar: aquí no hi va no-new-privileges.
+    security_opt: []
+    env_file: [{ path: secrets/checkmk.env, required: false }]
+    environment: { CMK_SITE_ID: lab, TZ: Europe/Madrid }
+    volumes: ["checkmk:/omd/sites"]
+    tmpfs: ["/opt/omd/sites/lab/tmp:uid=1000,gid=1000"]
+    networks: { armari: { ipv4_address: 172.30.60.40 } }
+    ports: ["127.0.0.1:8086:5000"]
+
+  srv02:
+    <<: *comu
+    profiles: [checkmk]
+    build: checkmk
+    hostname: srv02
+    volumes:
+      - ./comprovacio:/opt/comprovacio:ro
+      - ./dades/copies:/srv/copies:ro
+    networks: { armari: { ipv4_address: 172.30.60.12 } }
+
+  pandora-bd:
+    <<: *comu
+    profiles: [pandora]
+    image: mariadb:11.8
+    command: --sql-mode=""
+    env_file: [{ path: secrets/pandora.env, required: false }]
+    volumes: ["pandora:/var/lib/mysql"]
+    networks: [dades]
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      retries: 12
+
+  pandora:
+    <<: *comu
+    profiles: [pandora]
+    image: ghcr.io/pandorafms/pandoraopen:el9
+    security_opt: []
+    env_file: [{ path: secrets/pandora.env, required: false }]
+    environment:
+      TZ: Europe/Madrid
+      DBHOST: pandora-bd
+      DBNAME: pandora
+      DBUSER: pandora
+      DBPORT: 3306
+      INSTANCE_NAME: PandoraOpen
+      PUBLICURL: ""
+      SLEEP: 5
+      RETRIES: 10
+    depends_on: { pandora-bd: { condition: service_healthy } }
+    networks: [dades, armari]
+    ports: ["127.0.0.1:8087:80"]
+
+networks:
+  dades: { internal: false }
+  armari:
+    ipam: { config: [{ subnet: 172.30.60.0/24 }] }
+
+volumes: { bd: , grafana: , prometheus: , checkmk: , pandora: }
+
+secrets:
+  bd: { file: secrets/bd }
+  grafana: { file: secrets/grafana }
+  zabbix_lectura: { file: secrets/zabbix_lectura }
+  snmp_auth: { file: secrets/snmp_auth }
+  snmp_priv: { file: secrets/snmp_priv }

@@ -1,0 +1,17 @@
+route:
+  receiver: laboratori
+  group_by: [alertname]
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 4h
+
+# Si la intranet està caiguda, l'avís del certificat pot esperar.
+inhibit_rules:
+  - source_matchers: ['alertname="IntranetCaiguda"']
+    target_matchers: ['alertname="CertificatACaducar"']
+    equal: [instance]
+
+receivers:
+  - name: laboratori
+    webhook_configs:
+      - url: http://172.30.60.30:8080/alertmanager

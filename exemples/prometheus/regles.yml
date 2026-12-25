@@ -1,0 +1,27 @@
+groups:
+  - name: laboratori
+    rules:
+      - alert: IntranetCaiguda
+        expr: probe_success{job="web"} == 0
+        for: 30s
+        labels: { gravetat: alta }
+        annotations: { summary: "La intranet no funciona ({{ $labels.instance }})" }
+
+      - alert: CertificatACaducar
+        expr: probe_ssl_earliest_cert_expiry{job="web"} - time() < 21 * 86400
+        for: 30s
+        labels: { gravetat: mitjana }
+        annotations: { summary: "Al certificat li queden {{ $value | humanizeDuration }}" }
+
+      - alert: CopiaVella
+        expr: copia_hores > 26
+        for: 30s
+        labels: { gravetat: alta }
+        annotations: { summary: "Fa {{ $value }} h de l'última còpia" }
+
+      # Si l'objectiu no es pot llegir, les altres regles callen: sense dades no hi ha alerta.
+      - alert: ObjectiuPerdut
+        expr: up == 0
+        for: 1m
+        labels: { gravetat: alta }
+        annotations: { summary: "Prometheus no pot llegir {{ $labels.job }}" }

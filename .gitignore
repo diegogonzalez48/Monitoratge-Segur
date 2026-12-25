@@ -1,0 +1,13 @@
+site/
+.venv/
+__pycache__/
+.cache/
+# Mai al repositori
+exemples/secrets/
+exemples/dades/
+exemples/copies/
+.env.local
+*.key
+*.pem
+*.dump
+*.age

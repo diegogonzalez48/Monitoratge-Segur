@@ -1,0 +1,20 @@
+apiVersion: 1
+datasources:
+  - name: Zabbix
+    uid: zabbix
+    type: alexanderzobnin-zabbix-datasource
+    access: proxy
+    url: https://web:8443/api_jsonrpc.php
+    jsonData:
+      authType: token
+      trends: true
+      tlsAuthWithCACert: true
+    secureJsonData:
+      apiToken: $__file{/run/secrets/zabbix_lectura}
+      tlsCACert: $__file{/etc/grafana/ca.crt}
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
