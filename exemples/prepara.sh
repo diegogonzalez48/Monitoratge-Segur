@@ -27,12 +27,13 @@ fi
 # Una CA de laboratori i un certificat per a cada web
 if [ ! -s secrets/ca.crt ]; then
   openssl req -x509 -newkey rsa:3072 -nodes -days 825 -subj "/CN=CA del laboratori" \
+    -addext "keyUsage=critical,keyCertSign,cRLSign" \
     -keyout secrets/ca.key -out secrets/ca.crt 2>/dev/null
 fi
 certificat() { # carpeta nom dies altres-noms
   openssl req -newkey rsa:2048 -nodes -subj "/CN=$2" -keyout "secrets/$1/ssl.key" -out secrets/peticio.csr 2>/dev/null
   openssl x509 -req -in secrets/peticio.csr -CA secrets/ca.crt -CAkey secrets/ca.key -CAcreateserial -days "$3" \
-    -extfile <(printf 'subjectAltName=%s\n' "$4") -out "secrets/$1/ssl.crt" 2>/dev/null
+    -extfile <(printf 'subjectAltName=%s\nauthorityKeyIdentifier=keyid\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=serverAuth\n' "$4") -out "secrets/$1/ssl.crt" 2>/dev/null
   rm secrets/peticio.csr
 }
 if [ "${1:-}" = "--web01" ]; then            # torna a fer el de web01 amb els dies que diguis

@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
-# Munta tot el laboratori, el trenca i comprova que cada eina ho veu.
+# Munta el laboratori, el trenca i comprova que cada eina ho veu.
+#   prova.sh avisos    Zabbix sencer: avaries, dependències, rols i còpies
+#   prova.sh eines     Grafana, Prometheus, Nagios, Checkmk i Pandora
 set -u
+part=${1:?avisos o eines}
 cd "$(dirname "$0")/../exemples" || exit 1
 be=0; malament=0
 be() { echo "  ✔ $*"; be=$((be+1)); }
 mal() { echo "  ✘ $*"; malament=$((malament+1)); }
+critic() { prova "$@"; [ "$malament" -eq 0 ] || { docker compose logs --tail 60; exit 1; }; }
 prova() { local n=$1; shift; if "$@"; then be "$n"; else mal "$n"; fi; }
 espera() { # segons ordre…
   local limit=$((SECONDS+$1)); shift
@@ -29,29 +33,29 @@ memoria() { docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' | sort; 
 titol "L1 · Zabbix"
 ./prepara.sh; T0=$SECONDS
 docker compose up -d --build --quiet-pull 2>&1 | tail -15
-prova "el web respon amb el certificat de la CA" espera 240 curl -sf --cacert secrets/ca.crt https://localhost:8443/ -o /dev/null
+critic "el web respon amb el certificat de la CA" espera 240 curl -sf --cacert secrets/ca.crt https://localhost:8443/ -o /dev/null
 espera 60 grep -q . /dev/null; sleep 5
-prova "primer cop" python3 ../proves/primer_cop.py
+critic "primer cop" python3 ../proves/primer_cop.py
 echo "  segons fins a tenir Zabbix a punt: $((SECONDS-T0))"
 docker compose exec -T zabbix zabbix_server -V | head -1
 
 titol "L2 · Agent"
-prova "configura agent" python3 zabbix/configura.py agent
+critic "configura agent" python3 zabbix/configura.py agent
 prova "configura agent (repetit)" python3 zabbix/configura.py agent
-prova "arriben dades de srv01" espera 180 te_valor srv01 system.uptime
+critic "arriben dades de srv01" espera 180 te_valor srv01 system.uptime
 valor srv01 agent.ping
 echo "  sense la clau:"; docker compose exec -T zabbix zabbix_get -s 172.30.60.11 -k agent.ping 2>&1 | head -3
 
 titol "L3 · SNMPv3"
-prova "configura snmp" python3 zabbix/configura.py snmp
-prova "sw01 respon per SNMPv3" espera 180 te_valor sw01 system.name
+critic "configura snmp" python3 zabbix/configura.py snmp
+critic "sw01 respon per SNMPv3" espera 180 te_valor sw01 system.name
 docker compose exec -T sw01 sh -c 'snmpwalk -v2c -c public -t1 -r0 127.0.0.1 sysName 2>&1; snmpwalk -v3 -l authPriv -u monitor -a SHA-256 -A "$(cat /run/secrets/snmp_auth)" -x AES -X "$(cat /run/secrets/snmp_priv)" 127.0.0.1 IF-MIB::ifOperStatus 2>&1' | head
 z "[z('task.create',type=6,request={'itemid':i['itemid']}) for i in z('discoveryrule.get',host='sw01',output=['itemid'])]"
 z "[z('task.create',type=6,request={'itemid':i['itemid']}) for i in z('item.get',host='sw01',search={'key_':'walk'},output=['itemid'])]"
 prova "descobreix els ports" espera 240 te_valor sw01 net.if.status
 
 titol "L4 · Serveis"
-prova "configura serveis" python3 zabbix/configura.py serveis
+critic "configura serveis" python3 zabbix/configura.py serveis
 prova "la intranet es comprova" espera 120 te_valor web01 web.test.fail
 prova "caducitat del certificat" espera 180 te_valor srv01 intranet.caducitat
 prova "mètrica de la còpia" espera 90 te_valor srv01 copia.hores
@@ -59,7 +63,8 @@ valor srv01 copia.estat; valor srv01 intranet.caducitat
 z "z('item.get',group='Laboratori',filter={'state':1},output=['key_','error'],selectHosts=['host'])"
 
 titol "L5 · Avisos"
-prova "configura alertes" python3 zabbix/configura.py alertes
+critic "configura alertes" python3 zabbix/configura.py alertes
+if [ "$part" = avisos ]; then
 sleep 15
 for a in "web La intranet no funciona" "copia Fa més d'un dia" "cert El certificat de la intranet" "cable Link down"; do
   neteja; t=$SECONDS; avaries/avaria.sh "${a%% *}" >/dev/null 2>&1
@@ -76,7 +81,9 @@ mesura_armari "Armari SENSE dependències"
 prova "configura dependències" python3 zabbix/configura.py dependencies
 mesura_armari "Armari AMB dependències"
 
-titol "L6 · Rols i còpies"
+fi
+
+titol "L6 · Rols"
 prova "configura lectura" python3 zabbix/configura.py lectura
 python3 - <<'P'
 import sys; sys.path.insert(0,"zabbix")
@@ -88,6 +95,8 @@ for m,p in (("host.create",{"host":"x"}),("user.create",{"username":"x"})):
     except ErrorZabbix as e: print("  ",e)
 print("  macros:",l("usermacro.get",output="extend"))
 P
+if [ "$part" = avisos ]; then
+titol "L6 · Còpies"
 c=$(zabbix/copia.sh); echo "  $c"; c=${c%% *}
 z "z('hostgroup.create',name='Posterior a la copia')" >/dev/null
 head -c 2000 "$c" > copies/trencada.dump.gpg
@@ -95,6 +104,7 @@ prova "una còpia malmesa es rebutja" bash -c '! zabbix/restaura.sh copies/trenc
 prova "restaura" bash -c "zabbix/restaura.sh $c 2>&1 | tail -1"
 espera 120 bash -c 'python3 zabbix/mira.py'
 z "z('hostgroup.get',output=['name'],filter={'name':['Laboratori','Posterior a la copia']})"
+else
 
 titol "L7 i L8 · Grafana i Prometheus"
 prometheus/copia_metrica.sh; t=$SECONDS
@@ -130,6 +140,8 @@ sleep 30; prova "envia" pandora/envia.sh
 D() { docker compose exec -T pandora-bd sh -c "mariadb -upandora -p\"\$MARIADB_PASSWORD\" pandora -e \"$1\""; }
 sleep 45; D 'select a.alias,m.nombre,e.datos,e.estado from tagente a join tagente_modulo m using(id_agente) join tagente_estado e using(id_agente_modulo)'
 D 'select id_user,is_admin from tusuario'; docker compose exec -T pandora ls -la /var/spool/pandora/data_in | head; docker compose logs pandora | tail -20
+
+fi
 
 titol "Mesures"
 memoria; docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' | sort; docker compose --profile '*' ps -a --format '{{.Name}} {{.Status}}'
