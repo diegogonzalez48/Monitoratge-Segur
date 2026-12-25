@@ -8,7 +8,7 @@ cd "$(dirname "$0")/../exemples" || exit 1
 be=0; malament=0
 be() { echo "  ✔ $*"; be=$((be+1)); }
 mal() { echo "  ✘ $*"; malament=$((malament+1)); }
-critic() { prova "$@"; [ "$malament" -eq 0 ] || { docker compose logs --tail 60; exit 1; }; }
+critic() { prova "$@"; [ "$malament" -eq 0 ] || { docker compose logs --tail 15 zabbix web srv01 sw01; exit 1; }; }
 prova() { local n=$1; shift; if "$@"; then be "$n"; else mal "$n"; fi; }
 espera() { # segons ordre…
   local limit=$((SECONDS+$1)); shift
