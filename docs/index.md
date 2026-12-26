@@ -18,6 +18,10 @@ A les proves vam «desendollar» un armari amb un commutador i dos servidors. Va
 
 Eren només tres equips. En una empresa de debò, el primer cas són desenes de missatges, i la gent acaba silenciant el mòbil. Un bon monitoratge no és el que avisa més. A la [L5](l05-avisos.md) ho fas tu.
 
+## Primer, entendre-ho
+
+Si no ets d'informàtica, o vols les idees abans que les ordres, comença per la [**Teoria**](teoria/index.md): sis pàgines que es llegeixen soles, amb exemples de cada dia i el detall tècnic en desplegables. No depenen de cap eina. Unes 3 hores, a banda de les 20 del curs.
+
 ## Ruta d'aprenentatge
 
 | Bloc | Lliçó | Aprendràs a… | Temps |

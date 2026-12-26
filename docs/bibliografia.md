@@ -28,6 +28,17 @@
 - [SNMPv2c i v3 en commutadors Catalyst 9000](https://www.cisco.com/c/en/us/support/docs/switches/catalyst-9500-series-switches/224891-configure-snmpv2c-v3-on-catalyst-9000.html)
 - [SNMP a MikroTik](https://help.mikrotik.com/docs/spaces/ROS/pages/8978519/SNMP)
 
+## Teoria general
+
+- Google, *Site Reliability Engineering*: [monitorar sistemes distribuïts](https://sre.google/sre-book/monitoring-distributed-systems/), [estar de guàrdia](https://sre.google/sre-book/being-on-call/) i [cultura del *postmortem*](https://sre.google/sre-book/postmortem-culture/)
+- Brendan Gregg: [el mètode USE](https://www.brendangregg.com/usemethod.html)
+
+## Normativa
+
+- [Reglament (UE) 2016/679, RGPD](https://eur-lex.europa.eu/eli/reg/2016/679/oj) i [Llei orgànica 3/2018, LOPDGDD](https://www.boe.es/buscar/act.php?id=BOE-A-2018-16673)
+- [Reial decret 311/2022, Esquema Nacional de Seguretat](https://www.boe.es/buscar/act.php?id=BOE-A-2022-7191)
+- [Directiva (UE) 2022/2555, NIS2](https://eur-lex.europa.eu/eli/dir/2022/2555/oj)
+
 ## Certificacions relacionades
 
 - [Zabbix Certified](https://www.zabbix.com/training): usuari, especialista, professional i expert.

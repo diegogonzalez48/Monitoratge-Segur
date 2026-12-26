@@ -6,6 +6,7 @@ Saber que alguna cosa falla abans que truquin: Zabbix 8.0 LTS amb Grafana i Prom
 
 | Part | Contingut |
 | --- | --- |
+| [Teoria T1–T6](docs/teoria/index.md) | Què és, per a què serveix i què aporta, sense muntar res i per a dos nivells |
 | [L0](docs/l00-que-mirar.md) | Què val la pena vigilar i què demanen les ofertes |
 | [L1–L6](docs/l01-installa.md) | Zabbix: agents xifrats, SNMPv3, webs i còpies, avisos, rols i restauració |
 | [L7–L8](docs/l07-grafana.md) | Grafana i Prometheus |

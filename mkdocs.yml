@@ -36,6 +36,14 @@ theme:
         name: Mode clar
 nav:
   - Inici: index.md
+  - Teoria:
+      - "Com llegir-la": teoria/index.md
+      - "T1 · Què és monitorar": teoria/t1-que-es.md
+      - "T2 · D'on surten les dades": teoria/t2-dades.md
+      - "T3 · Els números enganyen": teoria/t3-numeros.md
+      - "T4 · Avisar persones": teoria/t4-avisar.md
+      - "T5 · Quan falla": teoria/t5-falla.md
+      - "T6 · Vigilar sense espiar": teoria/t6-vigilar.md
   - "1 · Entendre-ho":
       - "L0 · Què mirar i per què": l00-que-mirar.md
   - "2 · Zabbix":
