@@ -95,10 +95,11 @@ for a in "web La intranet no funciona" "copia Fa més d'un dia" "cert El certifi
 done
 espera 300 bash -c 'python3 zabbix/mira.py | grep -q "^0 problemes"'; python3 zabbix/mira.py
 
-mesura_armari() { neteja; avaries/avaria.sh armari >/dev/null 2>&1; sleep 400; echo "  $1: $(quants PROBLEMA) avisos"; avisos | grep -E 'hora|text' | paste - - ; avaries/avaria.sh arregla >/dev/null 2>&1; espera 420 bash -c 'python3 zabbix/mira.py | grep -q "^0 problemes"'; python3 zabbix/mira.py; sleep 30; }
+mesura_armari() { neteja; avaries/avaria.sh armari >/dev/null 2>&1; sleep 300; ultim=$(quants PROBLEMA); echo "  $1: $ultim avisos"; avisos | grep -E 'hora|text' | paste - - ; avaries/avaria.sh arregla >/dev/null 2>&1; espera 420 bash -c 'python3 zabbix/mira.py | grep -q "^0 problemes"'; python3 zabbix/mira.py; sleep 30; }
 mesura_armari "Armari SENSE dependències"
 prova "configura dependències" python3 zabbix/configura.py dependencies
 mesura_armari "Armari AMB dependències"
+prova "amb dependències, un sol avís" [ "$ultim" -eq 1 ]
 
 fi
 
@@ -129,7 +130,7 @@ if [ "$part" = captures ]; then
   python3 zabbix/configura.py dependencies; prometheus/copia_metrica.sh
   docker compose --profile metriques --profile nagios up -d --build --quiet-pull 2>&1 | tail -3
   critic "Grafana respon" espera 240 curl -sf --cacert secrets/ca.crt https://localhost:3000/api/health
-  sleep 420; avaries/avaria.sh web; avaries/avaria.sh copia; prometheus/copia_metrica.sh; sleep 240
+  sleep 300; avaries/avaria.sh web; avaries/avaria.sh copia; prometheus/copia_metrica.sh; sleep 240
   python3 zabbix/mira.py; exit
 fi
 

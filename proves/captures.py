@@ -17,7 +17,7 @@ def llegeix(n):
 
 with sync_playwright() as p:
     n = p.chromium.launch(channel="chrome", args=["--no-sandbox"])
-    c = n.new_context(viewport={"width": 1360, "height": 800}, ignore_https_errors=True, locale="en-GB", timezone_id="Europe/Madrid")
+    c = n.new_context(viewport={"width": 1360, "height": 760}, ignore_https_errors=True, locale="en-GB", timezone_id="Europe/Madrid")
     g = c.new_page()
 
     def foto(nom, url=None, espera=4000):
@@ -34,9 +34,10 @@ with sync_playwright() as p:
     g.fill("input[name=name]", "Admin")
     g.fill("input[name=password]", llegeix("zabbix_admin_contrasenya"))
     g.click("button[name=enter]")
-    foto("zabbix-problemes", Z + "zabbix.php?action=problem.view")
-    foto("zabbix-dades", Z + "zabbix.php?action=latest.view&filter_set=1&hide=0&name=copia")
-    foto("zabbix-maquines", Z + "zabbix.php?action=host.view")
+    g.goto(Z + "zabbix.php?action=problem.view", wait_until="load")
+    g.wait_for_timeout(5000)
+    g.locator("table.list-table").first.screenshot(path=desti / "zabbix-problemes.jpg", type="jpeg", quality=80)
+    foto("zabbix-inici", Z + "zabbix.php?action=dashboard.view")
 
     G = "https://localhost:3000/"
     g.goto(G + "login")

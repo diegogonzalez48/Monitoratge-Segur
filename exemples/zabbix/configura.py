@@ -46,7 +46,8 @@ def disparador(nom, expressio, gravetat, **mes):
 
 
 def ping(hostid, nom):
-    # 3 = comprovació simple: la fa el servidor, sense agent. Cinc pings perduts seguits i avisa.
+    # 3 = comprovació simple: la fa el servidor, sense agent. Cinc pings perduts (75 s) i avisa.
+    # El commutador avisa amb tres (45 s): si cau ell, s'ha de saber abans que tot el que en penja.
     element(hostid, "Respon al ping", "icmpping", type=3, value_type=3, delay="15s", interfaceid=interficie(hostid))
     disparador(f"{nom} no respon", f"max(/{nom}/icmpping,#5)=0", ALTA)
 
@@ -77,7 +78,7 @@ def serveis():
         "name": "Intranet", "hostid": w, "delay": "30s", "retries": 1,
         "steps": [{"name": "Portada", "no": 1, "url": "https://172.30.60.21/", "status_codes": "200",
                    "required": "Tot funciona", "timeout": "5s"}]})
-    disparador("La intranet no funciona", "min(/web01/web.test.fail[Intranet],#2)>0", ALTA)
+    disparador("La intranet no funciona", "min(/web01/web.test.fail[Intranet],#3)>0", ALTA)
 
     s = z.id("host", "hostid", {"host": "srv01"})
     # Des de srv01: el certificat sencer en JSON, i d'aquí només la data de caducitat
@@ -133,7 +134,8 @@ def dependencies():
     """Tot el que penja de sw01 calla quan sw01 cau."""
     dalt = z("trigger.get", host="sw01", search={"description": "Unavailable by ICMP"}, output=["triggerid"])[0]["triggerid"]
     for nom in ("srv01", "web01"):
-        for t in z("trigger.get", host=nom, output=["description", "priority"], filter={"priority": [3, 4, 5]},
+        # flags 0: els que ha creat una regla de descobriment no admeten dependències a mà
+        for t in z("trigger.get", host=nom, output=["description"], filter={"priority": [3, 4, 5], "flags": 0},
                    selectDependencies=["triggerid"]):
             ja = [{"triggerid": d["triggerid"]} for d in t["dependencies"]]
             if {"triggerid": dalt} in ja:
