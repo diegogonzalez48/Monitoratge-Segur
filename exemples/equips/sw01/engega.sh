@@ -1,9 +1,9 @@
 #!/bin/sh
 # Un commutador de mentida: dos ports i SNMPv3 amb autenticació i xifratge. Res de v1 ni v2c.
 set -e
-ip link show gi0-1 >/dev/null 2>&1 || ip link add gi0-1 type veth peer name equip1
-ip link show gi0-2 >/dev/null 2>&1 || ip link add gi0-2 type veth peer name equip2
-for p in gi0-1 gi0-2 equip1 equip2; do ip link set "$p" up; done
+ip link show gi0-1 >/dev/null 2>&1 || ip link add gi0-1 type veth peer name veth1
+ip link show gi0-2 >/dev/null 2>&1 || ip link add gi0-2 type veth peer name veth2
+for p in gi0-1 gi0-2 veth1 veth2; do ip link set "$p" up; done
 
 cat > /etc/snmp/snmpd.conf <<FI
 agentaddress udp:161

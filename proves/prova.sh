@@ -68,7 +68,8 @@ if [ "$part" = avisos ]; then
 sleep 15
 for a in "web La intranet no funciona" "copia Fa més d'un dia" "cert El certificat de la intranet" "cable Link down"; do
   neteja; t=$SECONDS; avaries/avaria.sh "${a%% *}" >/dev/null 2>&1
-  prova "avaria ${a%% *}" espera 420 te_avis "PROBLEMA.*${a#* }"
+  prova "avaria ${a%% *}" espera 240 te_avis "PROBLEMA.*${a#* }"
+  [ "$malament" -eq 0 ] || { z "z('alert.get',output=['status','error','subject','sendto'],limit=5,sortfield='clock',sortorder='DESC')"; docker compose logs --tail 25 zabbix; exit 1; }
   echo "    $((SECONDS-t)) s · $(avisos | grep text | head -2)"
   python3 zabbix/mira.py
   avaries/avaria.sh arregla >/dev/null 2>&1
