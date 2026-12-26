@@ -106,6 +106,7 @@ return 'OK';"""
 def alertes():
     mitja = z.assegura("mediatype", "mediatypeid", {"name": "Receptor del laboratori"}, {
         "name": "Receptor del laboratori", "type": 4, "script": ENVIA, "timeout": "10s",
+        "status": 0,                                     # els canals nous neixen desactivats
         "parameters": [{"name": "url", "value": "http://172.30.60.30:8080/zabbix"},
                        {"name": "text", "value": "{ALERT.SUBJECT}"}],
         "message_templates": [
