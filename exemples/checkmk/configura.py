@@ -22,6 +22,8 @@ def crida(metode, cami, dades=None, **capcaleres):
         with urllib.request.urlopen(p, timeout=120) as r:
             return json.loads(r.read() or b"null")
     except urllib.error.HTTPError as e:
+        if e.code in (302, 303):          # «ho estic fent»: el resultat es consulta després
+            return None
         raise SystemExit(f"{metode} {cami}: {e.code} {e.read().decode()[:600]}")
 
 
