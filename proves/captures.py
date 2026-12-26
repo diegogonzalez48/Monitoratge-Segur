@@ -34,9 +34,9 @@ with sync_playwright() as p:
     g.fill("input[name=name]", "Admin")
     g.fill("input[name=password]", llegeix("zabbix_admin_contrasenya"))
     g.click("button[name=enter]")
-    g.goto(Z + "zabbix.php?action=problem.view", wait_until="load")
-    g.wait_for_timeout(5000)
-    g.locator("table.list-table").first.screenshot(path=desti / "zabbix-problemes.jpg", type="jpeg", quality=80)
+    g.set_viewport_size({"width": 1600, "height": 760})
+    foto("zabbix-problemes", Z + "zabbix.php?action=problem.view")
+    g.set_viewport_size({"width": 1360, "height": 760})
     foto("zabbix-inici", Z + "zabbix.php?action=dashboard.view")
 
     G = "https://localhost:3000/"
