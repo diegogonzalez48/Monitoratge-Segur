@@ -44,7 +44,7 @@ Es genera amb [Zensical](https://zensical.org/) i es publica a GitHub Pages amb 
 | Zabbix 8.0 LTS | `exemples/.env` | 30/11/2029 (complet) |
 | Prometheus 3.13 LTS | `exemples/.env` | 31/7/2027 |
 | Grafana, Checkmk i la resta | `exemples/.env` | Actualització manual cada curs |
-| Zensical 0.1.5 (beta, MIT) | `requirements.in` | — |
+| Zensical 0.1.8 (beta, MIT) | `requirements.in` | — |
 
 - `exemples.yml`: el laboratori sencer, quan canvien els exemples i l'1 de cada mes. `tros.yml` en repeteix una part i `captures.yml` refà les imatges, tots dos a mà. `auditoria.yml`: `pip-audit`, ShellCheck i enllaços. Dependabot, cada dilluns.
 
