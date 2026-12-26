@@ -38,11 +38,13 @@ def configura():
         if nom not in hi_ha:
             crida("POST", "/domain-types/host_config/collections/all", {"host_name": nom, "folder": "/", "attributes": atributs})
             print("+", nom)
-        crida("POST", "/domain-types/service_discovery_run/actions/start/invoke", {"host_name": nom, "mode": "fix_all"})
-        for _ in range(30):
-            if crida("GET", f"/objects/service_discovery_run/{nom}")["extensions"]["state"] in ("finished", "stopped"):
-                break
-            time.sleep(2)
+        # Primer mira què hi ha i després ho accepta: si s'accepta d'entrada, la llista encara és buida.
+        for mode in ("refresh", "fix_all"):
+            crida("POST", "/domain-types/service_discovery_run/actions/start/invoke", {"host_name": nom, "mode": mode})
+            for _ in range(45):
+                if crida("GET", f"/objects/service_discovery_run/{nom}")["extensions"]["state"] in ("finished", "stopped"):
+                    break
+                time.sleep(2)
     crida("POST", "/domain-types/activation_run/actions/activate-changes/invoke",
           {"redirect": False, "sites": ["lab"], "force_foreign_changes": True}, **{"If-Match": "*"})
 
