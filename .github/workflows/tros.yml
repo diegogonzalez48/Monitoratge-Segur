@@ -1,0 +1,24 @@
+name: Una part de la prova
+
+# A mà, per repetir només una part: checkmk, eines o avisos.
+on:
+  workflow_dispatch:
+    inputs:
+      part: { type: choice, options: [checkmk, eines, avisos], default: checkmk }
+
+permissions: {}
+
+jobs:
+  part:
+    name: Part
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: proves/prova.sh "$PART"
+        env:
+          PART: ${{ inputs.part }}

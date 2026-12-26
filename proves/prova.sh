@@ -31,6 +31,24 @@ veu() { python3 zabbix/mira.py | grep -q "$1"; }
 no_veu() { ! veu "$1"; }
 memoria() { docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' | sort; }
 
+checkmk() {
+titol "L9 · Checkmk"
+t=$SECONDS; docker compose --profile checkmk up -d --build --quiet-pull 2>&1 | tail -3
+prova "Checkmk respon" espera 300 curl -sf -o /dev/null http://127.0.0.1:8086/lab/check_mk/login.py; echo "  $((SECONDS-t)) s"
+prova "srv02 es baixa l'agent" espera 120 docker compose exec -T srv02 test -x /usr/lib/check_mk_agent/local/copia; sleep 5
+prova "Checkmk configura" checkmk/configura.py
+prova "Checkmk veu la còpia" espera 300 bash -c 'checkmk/configura.py estat | grep -q "OK *Copia: OK"'
+prova "Checkmk veu els ports" espera 120 bash -c 'checkmk/configura.py estat | grep -q "sw01 .*Interface"'
+checkmk/configura.py estat
+if [ "$malament" -gt 0 ]; then
+  docker compose exec -T srv02 sh -c 'ls -la /usr/local/bin /usr/lib/check_mk_agent/local; check_mk_agent | tail -5'
+  curl -sI http://127.0.0.1:8086/lab/check_mk/agents/check_mk_agent.linux | head -5
+  docker compose exec -T checkmk su - lab -c 'cmk -vd srv02 | tail -8; cmk --debug -vvII srv02 2>&1 | tail -25; cmk -vII sw01 2>&1 | tail -15; cmk -O; cmk -vn srv02 | tail; omd status'
+fi
+}
+
+if [ "$part" = checkmk ]; then ./prepara.sh; docker compose up -d --build --quiet-pull sw01 2>&1 | tail -1; checkmk; exit "$malament"; fi
+
 titol "L1 · Zabbix"
 ./prepara.sh; T0=$SECONDS
 docker compose up -d --build --quiet-pull 2>&1 | tail -15
@@ -136,11 +154,7 @@ nagios/estat.sh; docker compose logs nagios | tail -15
 docker compose exec -T nagios sh -c 'nagios4 --version | head -2 | tail -1; dpkg-query -W nagios4'
 echo "  web sense contrasenya: $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8085/nagios4/) $(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:8085/cgi-bin/nagios4/status.cgi?host=all')"
 
-titol "L9 · Checkmk"
-t=$SECONDS; docker compose --profile checkmk up -d --build --quiet-pull 2>&1 | tail -3
-prova "Checkmk respon" espera 300 curl -sf -o /dev/null http://127.0.0.1:8086/lab/check_mk/login.py; echo "  $((SECONDS-t)) s"
-espera 90 docker compose exec -T srv02 test -s /usr/local/bin/check_mk_agent; sleep 5
-prova "Checkmk configura" checkmk/configura.py; sleep 60; checkmk/configura.py estat
+checkmk
 
 titol "L10 · Pandora"
 t=$SECONDS; docker compose --profile pandora up -d --quiet-pull 2>&1 | tail -3

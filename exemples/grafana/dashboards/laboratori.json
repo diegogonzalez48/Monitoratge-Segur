@@ -19,7 +19,7 @@
    "gridPos": {
     "x": 0,
     "y": 0,
-    "w": 6,
+    "w": 8,
     "h": 5
    },
    "datasource": {
@@ -93,9 +93,9 @@
    "type": "stat",
    "title": "La intranet respon",
    "gridPos": {
-    "x": 6,
+    "x": 8,
     "y": 0,
-    "w": 6,
+    "w": 8,
     "h": 5
    },
    "datasource": {
@@ -144,9 +144,9 @@
    "type": "stat",
    "title": "Dies que queden de certificat",
    "gridPos": {
-    "x": 12,
+    "x": 16,
     "y": 0,
-    "w": 6,
+    "w": 8,
     "h": 5
    },
    "datasource": {
