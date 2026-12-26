@@ -12,7 +12,7 @@ Tot al mateix laboratori, amb les màquines de GitHub, el 26 de desembre de 2026
 | **Zabbix** 8.0.1 (servidor, web i base de dades) | 370 MB | 1,4 GB | 100 s | AGPL 3 |
 | **Grafana i Prometheus** (les sis peces) | 640 MB | 2,7 GB | 25 s | AGPL 3 i Apache 2.0 |
 | **Nagios** 4.4.6 | 15 MB | 0,4 GB | — | GPL 2 |
-| **Checkmk** Community 2.5 | 1,2 GB | 2,9 GB | 60–75 s | GPL 2 |
+| **Checkmk** Community 2.5 | 1,2 GB | 2,9 GB | 45–75 s | GPL 2 |
 | **Pandora Open** 1.0 (amb base de dades) | 530 MB | 4,5 GB | 50–60 s | GPL 2 |
 
 !!! warning "Són números d'un laboratori"

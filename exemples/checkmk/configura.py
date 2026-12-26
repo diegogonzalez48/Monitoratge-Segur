@@ -55,7 +55,9 @@ def mostra():
     q = urllib.parse.urlencode([("columns", c) for c in ("host_name", "description", "state", "plugin_output")])
     for s in crida("GET", f"/domain-types/service/collections/all?{q}")["value"]:
         e = s["extensions"]
-        print(f"{e['host_name']:<6} {['OK', 'AVIS', 'CRITIC', 'DESCONEGUT'][e['state']]:<10} {e['description']}: {e['plugin_output'][:90]}")
+        # Sense text encara no s'ha comprovat mai: Checkmk hi posa un 0, però no vol dir que vagi bé
+        estat = ['OK', 'AVIS', 'CRITIC', 'DESCONEGUT'][e['state']] if e['plugin_output'] else 'PENDENT'
+        print(f"{e['host_name']:<6} {estat:<10} {e['description']}: {e['plugin_output'][:90]}")
 
 
 if "estat" not in sys.argv:
