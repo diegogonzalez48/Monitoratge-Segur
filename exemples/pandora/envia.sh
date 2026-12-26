@@ -16,7 +16,7 @@ cat > "/tmp/$fitxer" <<FI
   </module>
 </agent_data>
 FI
-docker compose cp -q "/tmp/$fitxer" "pandora:/var/spool/pandora/data_in/$fitxer"
+docker compose cp "/tmp/$fitxer" "pandora:/var/spool/pandora/data_in/$fitxer" 2>/dev/null
 docker compose exec -T pandora sh -c "chown pandora: /var/spool/pandora/data_in/$fitxer 2>/dev/null || chmod 666 /var/spool/pandora/data_in/$fitxer"
 rm "/tmp/$fitxer"
 echo "Enviat: $hores h"

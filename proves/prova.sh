@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Munta el laboratori, el trenca i comprova que cada eina ho veu.
 #   prova.sh avisos    Zabbix sencer: avaries, dependències, rols i còpies
+#   prova.sh captures  ho deixa tot engegat amb dues avaries, per fotografiar-ho
 #   prova.sh eines     Grafana, Prometheus, Nagios, Checkmk i Pandora
 set -u
 part=${1:?avisos o eines}
@@ -24,8 +25,8 @@ from zbx import amb_token
 z=amb_token(); print(eval(sys.argv[1]))
 P
 }
-valor() { z "z('item.get',host='$1',search={'key_':'$2'},output=['lastvalue','state','error'],limit=1,webitems=True)"; }
-te_valor() { valor "$1" "$2" | grep -vq "'lastvalue': ''\|'lastclock': '0'\|\[\]"; }
+valor() { z "z('item.get',host='$1',search={'key_':'$2'},output=['lastclock','lastvalue','state','error'],limit=1,webitems=True)"; }
+te_valor() { valor "$1" "$2" | grep -vq "'lastclock': '0'\|\[\]"; }
 veu() { python3 zabbix/mira.py | grep -q "$1"; }
 no_veu() { ! veu "$1"; }
 memoria() { docker stats --no-stream --format '{{.Name}} {{.MemUsage}}' | sort; }
@@ -50,7 +51,6 @@ titol "L3 · SNMPv3"
 critic "configura snmp" python3 zabbix/configura.py snmp
 critic "sw01 respon per SNMPv3" espera 180 te_valor sw01 system.name
 docker compose exec -T sw01 sh -c 'snmpwalk -v2c -c public -t1 -r0 127.0.0.1 sysName 2>&1; snmpwalk -v3 -l authPriv -u monitor -a SHA-256 -A "$(cat /run/secrets/snmp_auth)" -x AES -X "$(cat /run/secrets/snmp_priv)" 127.0.0.1 IF-MIB::ifOperStatus 2>&1' | head
-z "[z('task.create',type=6,request={'itemid':i['itemid']}) for i in z('discoveryrule.get',host='sw01',output=['itemid'])]"
 z "[z('task.create',type=6,request={'itemid':i['itemid']}) for i in z('item.get',host='sw01',search={'key_':'walk'},output=['itemid'])]"
 prova "descobreix els ports" espera 240 te_valor sw01 net.if.status
 
@@ -106,6 +106,14 @@ espera 120 bash -c 'python3 zabbix/mira.py'
 z "z('hostgroup.get',output=['name'],filter={'name':['Laboratori','Posterior a la copia']})"
 else
 
+if [ "$part" = captures ]; then
+  python3 zabbix/configura.py dependencies; prometheus/copia_metrica.sh
+  docker compose --profile metriques --profile nagios up -d --build --quiet-pull 2>&1 | tail -3
+  critic "Grafana respon" espera 240 curl -sf --cacert secrets/ca.crt https://localhost:3000/api/health
+  sleep 420; avaries/avaria.sh web; avaries/avaria.sh copia; prometheus/copia_metrica.sh; sleep 240
+  python3 zabbix/mira.py; exit
+fi
+
 titol "L7 i L8 · Grafana i Prometheus"
 prometheus/copia_metrica.sh; t=$SECONDS
 docker compose --profile metriques up -d --quiet-pull 2>&1 | tail -12
@@ -139,7 +147,9 @@ prova "la consola respon" espera 400 curl -sfL -o /dev/null http://127.0.0.1:808
 sleep 30; prova "envia" pandora/envia.sh
 D() { docker compose exec -T pandora-bd sh -c "mariadb -upandora -p\"\$MARIADB_PASSWORD\" pandora -e \"$1\""; }
 sleep 45; D 'select a.alias,m.nombre,e.datos,e.estado from tagente a join tagente_modulo m using(id_agente) join tagente_estado e using(id_agente_modulo)'
-D 'select id_user,is_admin from tusuario'; docker compose exec -T pandora ls -la /var/spool/pandora/data_in | head; docker compose logs pandora | tail -20
+curl -s -c /tmp/g -b /tmp/g http://127.0.0.1:8087/pandora_console/index.php -o /dev/null
+echo "  admin/pandora: $(curl -sL -c /tmp/g -b /tmp/g -d 'nick=admin&pass=pandora&login=1&login_button=Login' 'http://127.0.0.1:8087/pandora_console/index.php?login=1' | grep -ciE 'logout|bye=bye')"
+D 'select version()'; docker compose exec -T pandora ls -la /var/spool/pandora/data_in | head; docker compose logs pandora | tail -20
 
 fi
 

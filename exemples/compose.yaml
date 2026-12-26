@@ -262,7 +262,8 @@ services:
 networks:
   dades: { internal: false }
   armari:
-    ipam: { config: [{ subnet: 172.30.60.0/24 }] }
+    # Les adreces fixes, per sota de la .128; les que reparteix Docker, per sobre.
+    ipam: { config: [{ subnet: 172.30.60.0/24, ip_range: 172.30.60.128/25 }] }
 
 volumes: { bd: , grafana: , prometheus: , checkmk: , pandora: }
 

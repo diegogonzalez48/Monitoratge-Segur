@@ -1,0 +1,23 @@
+name: Captures del web
+
+# Només a mà: munta el laboratori, hi posa dues avaries i fotografia les pantalles.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  captures:
+    name: Captures
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: proves/prova.sh captures
+      - run: |
+          python3 -m venv /tmp/v && /tmp/v/bin/pip -q install playwright
+          /tmp/v/bin/python proves/captures.py
