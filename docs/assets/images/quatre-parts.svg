@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 370" role="img" aria-labelledby="t d" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+<title id="t">El temps que ningú compta</title>
+<desc id="d">Una avaria té tres trams: detectar, diagnosticar i arreglar. Sense monitoratge, detectar pot trigar 34 hores. Amb monitoratge, un minut.</desc>
+<defs></defs>
+<rect x="1" y="1" width="798" height="368" rx="14" fill="#ffffff" stroke="#c3d0d4"/>
+<text x="28" y="40" font-size="21" font-weight="700" fill="#00695c">El temps que ningú compta</text>
+<text x="28" y="80" font-size="16" fill="#b3261e" text-anchor="start" font-weight="700">Sense monitoratge</text>
+<rect x="28" y="90" width="500" height="44" rx="6" fill="#fbe9e7" stroke="#b3261e" stroke-width="1.7"/>
+<text x="278.0" y="117" font-size="14" fill="#b3261e" text-anchor="middle" font-weight="700">detectar: 34 hores</text>
+<rect x="530" y="90" width="130" height="44" rx="6" fill="#fdeedd" stroke="#a34700" stroke-width="1.7"/>
+<text x="595.0" y="117" font-size="14" fill="#a34700" text-anchor="middle" font-weight="700">diagnosticar</text>
+<rect x="662" y="90" width="110" height="44" rx="6" fill="#e3eefa" stroke="#0b57a4" stroke-width="1.7"/>
+<text x="717.0" y="117" font-size="13" fill="#0b57a4" text-anchor="middle" font-weight="700">arreglar</text>
+<text x="28" y="190" font-size="16" fill="#00695c" text-anchor="start" font-weight="700">Amb monitoratge</text>
+<rect x="28" y="200" width="26" height="44" rx="6" fill="#fbe9e7" stroke="#b3261e" stroke-width="1.7"/>
+<rect x="56" y="200" width="90" height="44" rx="6" fill="#fdeedd" stroke="#a34700" stroke-width="1.7"/>
+<text x="101.0" y="227" font-size="13" fill="#a34700" text-anchor="middle" font-weight="700">diagnosticar</text>
+<rect x="148" y="200" width="110" height="44" rx="6" fill="#e3eefa" stroke="#0b57a4" stroke-width="1.7"/>
+<text x="203.0" y="227" font-size="13" fill="#0b57a4" text-anchor="middle" font-weight="700">arreglar</text>
+<text x="28" y="154" font-size="13" fill="#48606a" text-anchor="start" font-weight="400">S&#x27;espatlla dissabte a les 23 h. La clienta truca dilluns a les 9 h.</text>
+<text x="276" y="218" font-size="14" fill="#00695c" text-anchor="start" font-weight="600">detectar: un minut. I l&#x27;avís ja diu quina comprovació ha fallat.</text>
+<rect x="28" y="264" width="744" height="84" rx="8" fill="#f1f5f6" stroke="#c3d0d4" stroke-width="1.5"/>
+<text x="44" y="288" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">Arreglar més de pressa costa molt. Detectar abans costa poc, i és el tram més llarg.</text>
+<text x="44" y="310" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">Amb una condició: que l&#x27;avís arribi a algú que se&#x27;l llegeixi. Pocs avisos, i tots importants.</text>
+<text x="44" y="332" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">Les amplades són una orientació.</text>
+</svg>

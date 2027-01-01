@@ -5,6 +5,8 @@
 
 ## 1 · Donar d'alta srv01
 
+[![Zabbix pregunta a un agent, per SNMP i visitant el web](assets/images/agent-snmp-web.svg){ width="800" loading=lazy }](assets/images/agent-snmp-web.svg)
+
 ```bash
 python3 zabbix/configura.py agent
 ```
