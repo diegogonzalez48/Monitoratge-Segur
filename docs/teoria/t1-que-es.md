@@ -22,10 +22,7 @@ Fixa't també en el que el tauler **no** fa: no arregla el motor. Et dona temps.
 
 Una avaria té quatre parts:
 
-```text
- s'espatlla          algú ho sap         se sap per què       torna a anar
-     │──── detectar ─────│──── diagnosticar ──│───── arreglar ─────│
-```
+[![Detectar, diagnosticar i arreglar, amb monitoratge i sense](../assets/images/quatre-parts.svg){ width="800" loading=lazy }](../assets/images/quatre-parts.svg)
 
 Tothom pensa a arreglar més de pressa. Però a la història d'en Pol, la web va caure dissabte a les onze de la nit i la clienta va trucar dilluns a les nou. Eren **34 hores** de detectar i **vint minuts** d'arreglar. Comprar un servidor millor no hauria canviat gairebé res.
 

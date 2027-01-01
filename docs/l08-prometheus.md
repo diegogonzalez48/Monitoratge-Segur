@@ -5,6 +5,8 @@
 
 ## Les peces
 
+[![Prometheus llegeix tres exportadors, envia avisos a Alertmanager i Grafana hi consulta](assets/images/prometheus-peces.svg){ width="800" loading=lazy }](assets/images/prometheus-peces.svg)
+
 | Contenidor | Què fa |
 | --- | --- |
 | `prometheus` | Recull, desa i avalua les regles |
